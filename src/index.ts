@@ -255,7 +255,7 @@ wss.on("connection", (ws) => {
         if (!isValidMessageContent(content)) {
           sendJson(ws, {
             type: "error",
-            error: "Mensagem inválida. Deve ter entre 1 e 1000 caracteres.",
+            error: "Mensagem inválida. Deve ter entre 1 e 10000 caracteres.",
           });
           return;
         }
