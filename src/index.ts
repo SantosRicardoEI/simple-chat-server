@@ -40,7 +40,7 @@ app.get("/health", async (_req, res) => {
     const result = await pool.query("select 1 as ok");
     res.status(200).json({ ok: true, db: result.rows[0] });
   } catch (error) {
-    console.error("Erro na ligação à base de dados:");
+    console.error("Database connection error:");
     console.error(error);
     res.status(500).json({ ok: false });
   }
@@ -54,11 +54,11 @@ app.post("/rooms/create", async (req, res) => {
     };
 
     if (typeof code !== "string") {
-      return res.status(400).json({ ok: false, error: "Código da sala em falta." });
+      return res.status(400).json({ ok: false, error: "Room code is required." });
     }
 
     if (typeof password !== "string") {
-      return res.status(400).json({ ok: false, error: "Password inválida." });
+      return res.status(400).json({ ok: false, error: "Invalid password." });
     }
 
     const room = await createRoom(code, password);
@@ -73,11 +73,11 @@ app.post("/rooms/create", async (req, res) => {
       messages: [],
     });
   } catch (error) {
-    console.error("Erro ao criar sala:");
+    console.error("Error creating room:");
     console.error(error);
 
     const message =
-      error instanceof Error ? error.message : "Erro interno ao criar sala.";
+      error instanceof Error ? error.message : "Internal error while creating room.";
 
     return res.status(400).json({
       ok: false,
@@ -94,11 +94,11 @@ app.post("/rooms/join", async (req, res) => {
     };
 
     if (typeof code !== "string") {
-      return res.status(400).json({ ok: false, error: "Código da sala em falta." });
+      return res.status(400).json({ ok: false, error: "Room code is required." });
     }
 
     if (typeof password !== "string") {
-      return res.status(400).json({ ok: false, error: "Password inválida." });
+      return res.status(400).json({ ok: false, error: "Invalid password." });
     }
 
     const room = await getRoomByCode(code);
@@ -106,7 +106,7 @@ app.post("/rooms/join", async (req, res) => {
     if (!room) {
       return res.status(404).json({
         ok: false,
-        error: "Sala não encontrada.",
+        error: "Room not found.",
       });
     }
 
@@ -115,7 +115,7 @@ app.post("/rooms/join", async (req, res) => {
     if (!passwordOk) {
       return res.status(401).json({
         ok: false,
-        error: "Password incorrecta.",
+        error: "Incorrect password.",
       });
     }
 
@@ -133,12 +133,12 @@ app.post("/rooms/join", async (req, res) => {
       messages,
     });
   } catch (error) {
-    console.error("Erro ao entrar na sala:");
+    console.error("Error joining room:");
     console.error(error);
 
     return res.status(500).json({
       ok: false,
-      error: "Erro interno ao entrar na sala.",
+      error: "Internal error while joining room.",
     });
   }
 });
@@ -155,14 +155,13 @@ function sendJson(ws: WebSocket, payload: unknown): void {
 wss.on("connection", (ws) => {
   sendJson(ws, {
     type: "system",
-    message: "Ligação WebSocket estabelecida.",
+    message: "WebSocket connection established.",
   });
 
   ws.on("message", async (data) => {
-    
     try {
       const raw = data.toString();
-      console.log("WS RECEBIDO:", raw);
+      console.log("WS RECEIVED:", raw);
       const parsed = JSON.parse(raw) as ClientWsMessage;
 
       if (parsed.type === "join_room") {
@@ -173,7 +172,7 @@ wss.on("connection", (ws) => {
         if (!isValidUsername(username)) {
           sendJson(ws, {
             type: "join_error",
-            error: "Username inválido. Deve ter entre 1 e 32 caracteres.",
+            error: "Invalid username. It must be between 1 and 32 characters.",
           });
           return;
         }
@@ -183,7 +182,7 @@ wss.on("connection", (ws) => {
         if (!room) {
           sendJson(ws, {
             type: "join_error",
-            error: "Sala não encontrada.",
+            error: "Room not found.",
           });
           return;
         }
@@ -193,7 +192,7 @@ wss.on("connection", (ws) => {
         if (!passwordOk) {
           sendJson(ws, {
             type: "join_error",
-            error: "Password incorrecta.",
+            error: "Incorrect password.",
           });
           return;
         }
@@ -201,7 +200,7 @@ wss.on("connection", (ws) => {
         if (roomHasUsername(room.id, username)) {
           sendJson(ws, {
             type: "join_error",
-            error: "Esse username já está em uso nesta sala.",
+            error: "That username is already in use in this room.",
           });
           return;
         }
@@ -227,7 +226,7 @@ wss.on("connection", (ws) => {
         const systemMessage = await insertMessage(
           room.id,
           username,
-          `${username} entrou na sala.`,
+          `${username} joined the room.`,
           "system"
         );
 
@@ -245,7 +244,7 @@ wss.on("connection", (ws) => {
         if (!session) {
           sendJson(ws, {
             type: "error",
-            error: "Ainda não entraste numa sala.",
+            error: "You have not joined a room yet.",
           });
           return;
         }
@@ -255,7 +254,7 @@ wss.on("connection", (ws) => {
         if (!isValidMessageContent(content)) {
           sendJson(ws, {
             type: "error",
-            error: "Mensagem inválida. Deve ter entre 1 e 10000 caracteres.",
+            error: "Invalid message. It must be between 1 and 10000 characters.",
           });
           return;
         }
@@ -275,13 +274,13 @@ wss.on("connection", (ws) => {
         return;
       }
 
-            if (parsed.type === "list_users") {
+      if (parsed.type === "list_users") {
         const session = getClientSession(ws);
 
         if (!session) {
           sendJson(ws, {
             type: "error",
-            error: "Ainda não entraste numa sala.",
+            error: "You have not joined a room yet.",
           });
           return;
         }
@@ -298,15 +297,15 @@ wss.on("connection", (ws) => {
 
       sendJson(ws, {
         type: "error",
-        error: "Tipo de mensagem desconhecido.",
+        error: "Unknown message type.",
       });
     } catch (error) {
-      console.error("Erro ao tratar mensagem WebSocket:");
+      console.error("Error handling WebSocket message:");
       console.error(error);
 
       sendJson(ws, {
         type: "error",
-        error: "Erro ao processar mensagem.",
+        error: "Error processing message.",
       });
     }
   });
@@ -322,7 +321,7 @@ wss.on("connection", (ws) => {
       const systemMessage = await insertMessage(
         session.roomId,
         session.username,
-        `${session.username} saiu da sala.`,
+        `${session.username} left the room.`,
         "system"
       );
 
@@ -336,12 +335,12 @@ wss.on("connection", (ws) => {
         await markRoomEmpty(session.roomId);
       }
     } catch (error) {
-      console.error("Erro ao fechar ligação WebSocket:");
+      console.error("Error closing WebSocket connection:");
       console.error(error);
     }
   });
 });
 
 server.listen(env.port, "0.0.0.0", () => {
-  console.log(`Servidor a correr na porta ${env.port}`);
+  console.log(`Server running on port ${env.port}`);
 });

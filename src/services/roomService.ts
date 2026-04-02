@@ -22,12 +22,12 @@ export async function createRoom(code: string, password: string): Promise<Room> 
   const normalizedCode = normalizeRoomCode(code);
 
   if (!isValidRoomCode(normalizedCode)) {
-    throw new Error("Código de sala inválido. Usa 3 a 32 caracteres: letras, números, _ ou -");
+    throw new Error("Invalid room code. Use 3 to 32 characters: letters, numbers, _ or -");
   }
 
   const existing = await getRoomByCode(normalizedCode);
   if (existing) {
-    throw new Error("Esse código de sala já existe.");
+    throw new Error("That room code already exists.");
   }
 
   const passwordHash =
