@@ -22,8 +22,17 @@ import {
 } from "./ws/roomConnections";
 import { ClientWsMessage } from "./ws/protocol";
 import { isValidMessageContent, isValidUsername } from "./utils/validation";
+import cors from "cors";
 
 const app = express();
+
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST"],
+  })
+);
+
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
